@@ -3012,7 +3012,7 @@
     // =========================================================================
     async function refreshBootstrapMetaSilent() {
       try {
-        const res = await runGas('getInitialData', document.getElementById('dashDate').value || STATE.today, true);
+        const res = await runGas('getInitialData', true);
         if (res) {
           applyInitialPayload(res, false);
           try { sessionStorage.setItem(BOOT_STORAGE_KEY, JSON.stringify(res)); } catch (e) {}
@@ -3042,14 +3042,16 @@
     }
 
     // ---------- MASTER SISWA ----------
-    async function loadMasterSiswa() {
+    async function loadMasterSiswa(force) {
       setSyncing(true);
       try {
+        if (force) invalidateClientCache();
         const res = await runGas('getMasterSiswa');
         STATE.masterSiswa = (res && res.records) || [];
         const allKelas = Array.from(new Set((STATE.kelasList || []).concat((res && res.kelasList) || []))).sort((a, b) => a.localeCompare(b, 'id'));
         populateKelasSelects(allKelas);
         renderMasterSiswa();
+        if (force) toast('Data siswa disegarkan dari spreadsheet (' + STATE.masterSiswa.length + ' siswa).', 'success');
       } catch (err) {
         toast('Gagal memuat data siswa: ' + err.message, 'error');
       } finally {
@@ -3215,12 +3217,14 @@
     }
 
     // ---------- MASTER GURU ----------
-    async function loadMasterGuru() {
+    async function loadMasterGuru(force) {
       setSyncing(true);
       try {
+        if (force) invalidateClientCache();
         const res = await runGas('getMasterGuru');
         STATE.masterGuru = (res && res.records) || [];
         renderMasterGuru();
+        if (force) toast('Data guru disegarkan dari spreadsheet (' + STATE.masterGuru.length + ' guru).', 'success');
       } catch (err) {
         toast('Gagal memuat data guru: ' + err.message, 'error');
       } finally {
@@ -3376,9 +3380,10 @@
     }
 
     // ---------- MASTER JADWAL ----------
-    async function loadMasterJadwal() {
+    async function loadMasterJadwal(force) {
       setSyncing(true);
       try {
+        if (force) invalidateClientCache();
         const res = await runGas('getMasterJadwal');
         STATE.masterJadwal = (res && res.records) || [];
         STATE.masterJadwalIssues = Number(res && res.idIssuesCount) || 0;
@@ -3395,6 +3400,10 @@
           document.getElementById('mjIdIssueCount').textContent = STATE.masterJadwalIssues;
         }
         renderMasterJadwal();
+        if (force) {
+          invalidateClientCache();
+          toast('Data jadwal disegarkan dari spreadsheet (' + STATE.masterJadwal.length + ' jadwal).', 'success');
+        }
       } catch (err) {
         toast('Gagal memuat data jadwal: ' + err.message, 'error');
       } finally {
