@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Absensidanjurnal — Sistem Absensi Siswa dan Jurnal Mengajar</title>
+  <title>SIAKAD ABSENSI — Sistem Kehadiran Siswa</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -120,6 +120,23 @@
         <button data-view="rekap-jurnal" onclick="navigate('rekap-jurnal')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-left">
           <i class="fa-solid fa-book-open w-5 text-center shrink-0"></i>
           <span class="nav-label whitespace-nowrap truncate">Rekap Jurnal Guru</span>
+        </button>
+
+        <div class="pt-4 pb-1 px-3 nav-label">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-blue-300/80">Data Master</p>
+        </div>
+
+        <button data-view="master-siswa" onclick="openProtectedView('master-siswa')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-left">
+          <i class="fa-solid fa-users w-5 text-center shrink-0"></i>
+          <span class="nav-label whitespace-nowrap truncate">Data Siswa</span>
+        </button>
+        <button data-view="master-guru" onclick="openProtectedView('master-guru')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-left">
+          <i class="fa-solid fa-chalkboard-user w-5 text-center shrink-0"></i>
+          <span class="nav-label whitespace-nowrap truncate">Data Guru</span>
+        </button>
+        <button data-view="master-jadwal" onclick="openProtectedView('master-jadwal')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-left">
+          <i class="fa-solid fa-calendar-plus w-5 text-center shrink-0"></i>
+          <span class="nav-label whitespace-nowrap truncate">Data Jadwal</span>
         </button>
       </nav>
 
@@ -810,6 +827,216 @@
             </div>
           </div>
         </section>
+
+        <!-- VIEW: MASTER SISWA -->
+        <section id="view-master-siswa" class="hidden space-y-4">
+          <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+            <div class="px-4 py-3 bg-sky-50 border-b border-sky-100 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-sky-900">
+                <i class="fa-solid fa-users text-sky-700"></i>
+                <h2 class="text-sm font-bold">Data Master Siswa</h2>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="loadMasterSiswa(true)" class="px-3 py-1.5 rounded-lg border border-sky-200 bg-white hover:bg-sky-50 text-sky-900 text-xs font-semibold inline-flex items-center gap-1.5">
+                  <i class="fa-solid fa-rotate"></i><span>Segarkan</span>
+                </button>
+                <button onclick="openSiswaModal()" class="px-3 py-1.5 rounded-lg bg-navy-800 hover:bg-navy-900 text-white text-xs font-semibold inline-flex items-center gap-1.5">
+                  <i class="fa-solid fa-plus"></i><span>Tambah Siswa</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="p-3.5 border-b border-slate-100 flex flex-wrap items-center gap-2">
+              <div class="relative flex-1 min-w-[180px]">
+                <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="msSearch" type="text" oninput="renderMasterSiswa()" placeholder="Cari NIS, NISN, nama siswa, atau kelas..." class="w-full pl-8 pr-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-navy-800/20 focus:border-navy-800" />
+              </div>
+              <select id="msKelas" onchange="renderMasterSiswa()" class="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white">
+                <option value="">Semua Kelas</option>
+              </select>
+              <select id="msStatus" onchange="renderMasterSiswa()" class="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white">
+                <option value="">Semua Status</option>
+                <option value="Aktif">Aktif</option>
+                <option value="Nonaktif">Nonaktif</option>
+              </select>
+              <button onclick="resetMasterSiswa()" class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-rotate-left"></i><span>Reset</span>
+              </button>
+            </div>
+
+            <div class="px-4 py-2 bg-slate-50/70 border-b border-slate-100 flex flex-wrap items-center gap-4 text-[11px] font-medium text-slate-600 tabular-nums">
+              <span>Total: <strong id="msTotalCount" class="text-slate-900">0</strong> siswa</span>
+              <span>Aktif: <strong id="msAktifCount" class="text-emerald-700">0</strong></span>
+              <span>Nonaktif: <strong id="msNonaktifCount" class="text-rose-700">0</strong></span>
+            </div>
+
+            <div class="hidden md:block overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead class="bg-navy-900 text-white">
+                  <tr>
+                    <th class="text-left font-semibold px-3 py-2.5 whitespace-nowrap">NIS</th>
+                    <th class="text-left font-semibold px-3 py-2.5 whitespace-nowrap">NISN</th>
+                    <th class="text-left font-semibold px-3 py-2.5">Nama Siswa</th>
+                    <th class="text-left font-semibold px-3 py-2.5 whitespace-nowrap">Kelas</th>
+                    <th class="text-center font-semibold px-3 py-2.5 whitespace-nowrap">L/P</th>
+                    <th class="text-center font-semibold px-3 py-2.5 whitespace-nowrap">Status</th>
+                    <th class="text-center font-semibold px-3 py-2.5 whitespace-nowrap">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="msTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+              </table>
+            </div>
+            <div id="msCardList" class="md:hidden divide-y divide-slate-200"></div>
+            <div id="msEmpty" class="hidden p-10 text-center text-sm text-slate-500">
+              <i class="fa-solid fa-users text-3xl text-slate-300 mb-2"></i>
+              <p class="font-semibold text-slate-700">Belum ada data siswa yang cocok</p>
+              <p class="text-xs text-slate-500 mt-1">Klik tombol Tambah Siswa atau ubah filter pencarian.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: MASTER GURU -->
+        <section id="view-master-guru" class="hidden space-y-4">
+          <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+            <div class="px-4 py-3 bg-indigo-50 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-indigo-900">
+                <i class="fa-solid fa-chalkboard-user text-indigo-700"></i>
+                <h2 class="text-sm font-bold">Data Master Guru</h2>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="loadMasterGuru(true)" class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-900 text-xs font-semibold inline-flex items-center gap-1.5">
+                  <i class="fa-solid fa-rotate"></i><span>Segarkan</span>
+                </button>
+                <button onclick="openGuruModal()" class="px-3 py-1.5 rounded-lg bg-navy-800 hover:bg-navy-900 text-white text-xs font-semibold inline-flex items-center gap-1.5">
+                  <i class="fa-solid fa-plus"></i><span>Tambah Guru</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="p-3.5 border-b border-slate-100 flex flex-wrap items-center gap-2">
+              <div class="relative flex-1 min-w-[200px]">
+                <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="mgSearch" type="text" oninput="renderMasterGuru()" placeholder="Cari nama guru atau mata pelajaran utama..." class="w-full pl-8 pr-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-navy-800/20 focus:border-navy-800" />
+              </div>
+              <button onclick="resetMasterGuru()" class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-rotate-left"></i><span>Reset</span>
+              </button>
+            </div>
+
+            <div class="px-4 py-2 bg-slate-50/70 border-b border-slate-100 flex flex-wrap items-center gap-4 text-[11px] font-medium text-slate-600 tabular-nums">
+              <span>Total: <strong id="mgTotalCount" class="text-slate-900">0</strong> guru</span>
+            </div>
+
+            <div class="hidden md:block overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead class="bg-navy-900 text-white">
+                  <tr>
+                    <th class="text-left font-semibold px-3 py-2.5">Nama Guru</th>
+                    <th class="text-left font-semibold px-3 py-2.5">Mapel Utama</th>
+                    <th class="text-center font-semibold px-3 py-2.5 whitespace-nowrap">Password</th>
+                    <th class="text-center font-semibold px-3 py-2.5 whitespace-nowrap">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="mgTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+              </table>
+            </div>
+            <div id="mgCardList" class="md:hidden divide-y divide-slate-200"></div>
+            <div id="mgEmpty" class="hidden p-10 text-center text-sm text-slate-500">
+              <i class="fa-solid fa-chalkboard-user text-3xl text-slate-300 mb-2"></i>
+              <p class="font-semibold text-slate-700">Belum ada data guru yang cocok</p>
+              <p class="text-xs text-slate-500 mt-1">Klik tombol Tambah Guru untuk menambahkan akun guru baru.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: MASTER JADWAL -->
+        <section id="view-master-jadwal" class="hidden space-y-4">
+          <div id="mjIdWarning" class="hidden rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-start gap-2.5 text-amber-900">
+              <i class="fa-solid fa-triangle-exclamation text-amber-600 mt-0.5 shrink-0"></i>
+              <div class="text-xs leading-relaxed">
+                <p class="font-bold">Ditemukan <span id="mjIdIssueCount">0</span> baris dengan ID_Jadwal kosong atau duplikat</p>
+                <p class="text-amber-800/90 mt-0.5">Klik <strong>Rapikan ID Otomatis</strong> agar seluruh jadwal memakai ID unik berurutan (JDW-001, JDW-002, dst.).</p>
+              </div>
+            </div>
+            <button onclick="runAutoFixJadwalIds()" class="px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0">
+              <i class="fa-solid fa-wand-magic-sparkles"></i><span>Rapikan ID Otomatis</span>
+            </button>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+            <div class="px-4 py-3 bg-emerald-50 border-b border-emerald-100 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-emerald-900">
+                <i class="fa-solid fa-calendar-plus text-emerald-700"></i>
+                <h2 class="text-sm font-bold">Data Master Jadwal Pelajaran</h2>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="runAutoFixJadwalIds()" title="Rapikan seluruh ID_Jadwal otomatis menjadi JDW-001, JDW-002, dst." class="px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold inline-flex items-center gap-1.5">
+                  <i class="fa-solid fa-wand-magic-sparkles"></i><span>Rapikan ID</span>
+                </button>
+                <button onclick="loadMasterJadwal(true)" class="px-3 py-1.5 rounded-lg border border-emerald-200 bg-white hover:bg-emerald-50 text-emerald-900 text-xs font-semibold inline-flex items-center gap-1.5">
+                  <i class="fa-solid fa-rotate"></i><span>Segarkan</span>
+                </button>
+                <button onclick="openJadwalModal()" class="px-3 py-1.5 rounded-lg bg-navy-800 hover:bg-navy-900 text-white text-xs font-semibold inline-flex items-center gap-1.5">
+                  <i class="fa-solid fa-plus"></i><span>Tambah Jadwal</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="p-3.5 border-b border-slate-100 flex flex-wrap items-center gap-2">
+              <div class="relative flex-1 min-w-[180px]">
+                <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="mjSearch" type="text" oninput="renderMasterJadwal()" placeholder="Cari kelas, mapel, guru, atau ID..." class="w-full pl-8 pr-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-navy-800/20 focus:border-navy-800" />
+              </div>
+              <select id="mjHari" onchange="renderMasterJadwal()" class="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white">
+                <option value="">Semua Hari</option>
+                <option value="Senin">Senin</option>
+                <option value="Selasa">Selasa</option>
+                <option value="Rabu">Rabu</option>
+                <option value="Kamis">Kamis</option>
+                <option value="Jumat">Jumat</option>
+                <option value="Sabtu">Sabtu</option>
+                <option value="Minggu">Minggu</option>
+              </select>
+              <select id="mjKelas" onchange="renderMasterJadwal()" class="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white">
+                <option value="">Semua Kelas</option>
+              </select>
+              <select id="mjGuru" onchange="renderMasterJadwal()" class="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white max-w-[200px]">
+                <option value="">Semua Guru</option>
+              </select>
+              <button onclick="resetMasterJadwal()" class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-rotate-left"></i><span>Reset</span>
+              </button>
+            </div>
+
+            <div class="px-4 py-2 bg-slate-50/70 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium text-slate-600 tabular-nums">
+              <span>Total: <strong id="mjTotalCount" class="text-slate-900">0</strong> jadwal</span>
+              <span class="text-slate-500">ID_Jadwal dibuat otomatis oleh sistem (JDW-001, JDW-002, dst.)</span>
+            </div>
+
+            <div class="hidden md:block overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead class="bg-navy-900 text-white">
+                  <tr>
+                    <th class="text-left font-semibold px-3 py-2.5 whitespace-nowrap">ID</th>
+                    <th class="text-left font-semibold px-3 py-2.5 whitespace-nowrap">Hari</th>
+                    <th class="text-left font-semibold px-3 py-2.5 whitespace-nowrap">Kelas</th>
+                    <th class="text-left font-semibold px-3 py-2.5">Mata Pelajaran</th>
+                    <th class="text-left font-semibold px-3 py-2.5">Guru Pengampu</th>
+                    <th class="text-center font-semibold px-3 py-2.5 whitespace-nowrap">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="mjTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+              </table>
+            </div>
+            <div id="mjCardList" class="md:hidden divide-y divide-slate-200"></div>
+            <div id="mjEmpty" class="hidden p-10 text-center text-sm text-slate-500">
+              <i class="fa-solid fa-calendar-plus text-3xl text-slate-300 mb-2"></i>
+              <p class="font-semibold text-slate-700">Belum ada data jadwal yang cocok</p>
+              <p class="text-xs text-slate-500 mt-1">Klik tombol Tambah Jadwal. ID_Jadwal akan terisi otomatis.</p>
+            </div>
+          </div>
+        </section>
       </main>
     </div>
   </div>
@@ -909,6 +1136,183 @@
     </div>
   </div>
 
+  <!-- Shared Datalist Kelas -->
+  <datalist id="kelasDatalist"></datalist>
+
+  <!-- MODAL TAMBAH / EDIT SISWA -->
+  <div id="siswaModal" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md overflow-hidden">
+      <div class="bg-sky-800 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 id="siswaModalTitle" class="text-base font-bold">Tambah Siswa</h3>
+          <p class="text-xs text-sky-100 mt-0.5">Langsung tersimpan ke tab Siswa di Google Sheets</p>
+        </div>
+        <button onclick="closeSiswaModal()" class="w-8 h-8 rounded-lg hover:bg-white/10 inline-flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form onsubmit="submitSiswaForm(event)" class="p-5 space-y-3.5">
+        <input type="hidden" id="smRowNumber" value="0" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="smNis" class="block text-xs font-semibold text-slate-700 mb-1">NIS <span class="text-rose-600">*</span></label>
+            <input id="smNis" type="text" required placeholder="Contoh: 2026001" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-navy-800/20 focus:border-navy-800" />
+          </div>
+          <div>
+            <label for="smNisn" class="block text-xs font-semibold text-slate-700 mb-1">NISN</label>
+            <input id="smNisn" type="text" placeholder="Opsional" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-navy-800/20 focus:border-navy-800" />
+          </div>
+        </div>
+        <div>
+          <label for="smNama" class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap Siswa <span class="text-rose-600">*</span></label>
+          <input id="smNama" type="text" required placeholder="Masukkan nama lengkap" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-navy-800/20 focus:border-navy-800" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="smKelas" class="block text-xs font-semibold text-slate-700 mb-1">Kelas <span class="text-rose-600">*</span></label>
+            <input id="smKelas" type="text" list="kelasDatalist" required placeholder="Contoh: 7-A SMP" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-navy-800/20 focus:border-navy-800" />
+          </div>
+          <div>
+            <label for="smJk" class="block text-xs font-semibold text-slate-700 mb-1">Jenis Kelamin</label>
+            <select id="smJk" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white">
+              <option value="L">Laki-laki (L)</option>
+              <option value="P">Perempuan (P)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="smStatus" class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
+          <select id="smStatus" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white">
+            <option value="Aktif">Aktif</option>
+            <option value="Nonaktif">Nonaktif</option>
+          </select>
+        </div>
+        <div id="siswaModalErr" class="hidden rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700"></div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeSiswaModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-navy-800 hover:bg-navy-900 text-white text-xs font-semibold">Simpan Siswa</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL TAMBAH / EDIT GURU -->
+  <div id="guruModal" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md overflow-hidden">
+      <div class="bg-indigo-800 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 id="guruModalTitle" class="text-base font-bold">Tambah Guru</h3>
+          <p class="text-xs text-indigo-100 mt-0.5">Langsung tersimpan ke tab Guru di Google Sheets</p>
+        </div>
+        <button onclick="closeGuruModal()" class="w-8 h-8 rounded-lg hover:bg-white/10 inline-flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form onsubmit="submitGuruForm(event)" class="p-5 space-y-3.5">
+        <input type="hidden" id="gmRowNumber" value="0" />
+        <div>
+          <label for="gmNama" class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap Guru <span class="text-rose-600">*</span></label>
+          <input id="gmNama" type="text" required placeholder="Contoh: Budi Santoso, S.Pd." class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-navy-800/20 focus:border-navy-800" />
+        </div>
+        <div>
+          <label for="gmMapel" class="block text-xs font-semibold text-slate-700 mb-1">Mata Pelajaran Utama</label>
+          <input id="gmMapel" type="text" placeholder="Contoh: Matematika" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-navy-800/20 focus:border-navy-800" />
+        </div>
+        <div>
+          <label for="gmPassword" class="block text-xs font-semibold text-slate-700 mb-1">Password Login <span id="gmPwdReq" class="text-rose-600">*</span></label>
+          <div class="relative">
+            <input id="gmPassword" type="password" placeholder="Masukkan password" class="w-full pl-3 pr-10 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-navy-800/20 focus:border-navy-800" />
+            <button type="button" onclick="toggleGuruModalPwd()" class="w-9 h-9 inline-flex items-center justify-center text-slate-500 hover:text-slate-800 absolute right-0.5 top-1/2 -translate-y-1/2">
+              <i id="gmPwdEye" class="fa-regular fa-eye"></i>
+            </button>
+          </div>
+          <p id="gmPwdHint" class="hidden text-[11px] text-slate-500 mt-1">Kosongkan bila tidak ingin mengubah password lama.</p>
+        </div>
+        <div id="guruModalErr" class="hidden rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700"></div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeGuruModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-navy-800 hover:bg-navy-900 text-white text-xs font-semibold">Simpan Guru</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL TAMBAH / EDIT JADWAL (TANPA INPUT MANUAL ID_JADWAL) -->
+  <div id="jadwalModal" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md overflow-hidden">
+      <div class="bg-emerald-800 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 id="jadwalModalTitle" class="text-base font-bold">Tambah Jadwal</h3>
+          <p class="text-xs text-emerald-100 mt-0.5">ID_Jadwal dibuat otomatis oleh sistem</p>
+        </div>
+        <button onclick="closeJadwalModal()" class="w-8 h-8 rounded-lg hover:bg-white/10 inline-flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form onsubmit="submitJadwalForm(event)" class="p-5 space-y-3.5">
+        <input type="hidden" id="jmRowNumber" value="0" />
+        <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] text-emerald-800 flex items-center gap-2">
+          <i class="fa-solid fa-wand-magic-sparkles shrink-0"></i>
+          <span id="jmAutoIdNote">ID_Jadwal dibuat otomatis (JDW-001, JDW-002, dst.). Anda tidak perlu mengetik manual.</span>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="jmHari" class="block text-xs font-semibold text-slate-700 mb-1">Hari <span class="text-rose-600">*</span></label>
+            <select id="jmHari" required class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white">
+              <option value="Senin">Senin</option>
+              <option value="Selasa">Selasa</option>
+              <option value="Rabu">Rabu</option>
+              <option value="Kamis">Kamis</option>
+              <option value="Jumat">Jumat</option>
+              <option value="Sabtu">Sabtu</option>
+              <option value="Minggu">Minggu</option>
+            </select>
+          </div>
+          <div>
+            <label for="jmKelas" class="block text-xs font-semibold text-slate-700 mb-1">Kelas <span class="text-rose-600">*</span></label>
+            <input id="jmKelas" type="text" list="kelasDatalist" required placeholder="Contoh: 7-B SMP" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-navy-800/20 focus:border-navy-800" />
+          </div>
+        </div>
+        <div>
+          <label for="jmMapel" class="block text-xs font-semibold text-slate-700 mb-1">Mata Pelajaran <span class="text-rose-600">*</span></label>
+          <input id="jmMapel" type="text" required placeholder="Contoh: Bahasa Inggris" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-navy-800/20 focus:border-navy-800" />
+        </div>
+        <div>
+          <label for="jmGuru" class="block text-xs font-semibold text-slate-700 mb-1">Guru Pengampu <span class="text-rose-600">*</span></label>
+          <select id="jmGuru" required class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white">
+            <option value="">-- Pilih Guru --</option>
+          </select>
+        </div>
+        <div id="jadwalModalErr" class="hidden rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700"></div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeJadwalModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-navy-800 hover:bg-navy-900 text-white text-xs font-semibold">Simpan Jadwal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI HAPUS -->
+  <div id="confirmDeleteModal" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-sm overflow-hidden">
+      <div class="p-5 space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-trash-can text-base"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 id="confirmDeleteTitle" class="text-sm font-bold text-slate-900">Hapus Data</h3>
+            <p id="confirmDeleteDesc" class="text-xs text-slate-600 mt-1 leading-relaxed">Data yang dihapus tidak dapat dikembalikan.</p>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2">
+          <button type="button" onclick="closeConfirmDelete()" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
+          <button type="button" onclick="executeConfirmDelete()" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Ya, Hapus</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // KONFIGURASI API GOOGLE APPS SCRIPT (WAJIB DIISI UNTUK GITHUB PAGES)
@@ -932,6 +1336,12 @@
       postAbsenContext: null,
       rekapRentangRows: [],
       rekapJurnalRows: [],
+      masterSiswa: [],
+      masterGuru: [],
+      masterJadwal: [],
+      masterJadwalIssues: 0,
+      pendingProtectedView: null,
+      pendingDelete: null,
       syncCount: 0,
       cache: {
         dashboard: {},
@@ -1033,7 +1443,7 @@
         });
       }
 
-      if (!GAS_API_URL || GAS_API_URL.includes('https://script.google.com/macros/s/AKfycbzdJh-Xyg0E__02Ec5JmRUuk5lF96d0j_H6EXNvi789b2-PUF8T0nYlD_BfAfd_HjPT0Q/exec')) {
+      if (!GAS_API_URL || GAS_API_URL.includes('PASTE_URL_WEB_APP_GAS_DI_SINI')) {
         throw new Error('URL API belum diatur. Buka file index.html lalu isi GAS_API_URL dengan URL Web App (/exec) dari Google Apps Script.');
       }
 
@@ -1103,13 +1513,16 @@
 
     function navigate(view) {
       closeMobileDrawer();
-      if (view === 'guru' && !STATE.loggedGuru) {
+      const protectedViews = ['guru', 'master-siswa', 'master-guru', 'master-jadwal'];
+      if (protectedViews.indexOf(view) !== -1 && !STATE.loggedGuru) {
+        STATE.pendingProtectedView = view;
         openLoginModal();
         return;
       }
       STATE.currentView = view;
-      ['dashboard','guru','form','rekap-harian','rekap-rentang','rekap-guru','jurnal-form','rekap-jurnal'].forEach((id) => {
-        document.getElementById('view-' + id).classList.toggle('hidden', id !== view);
+      ['dashboard','guru','form','rekap-harian','rekap-rentang','rekap-guru','jurnal-form','rekap-jurnal','master-siswa','master-guru','master-jadwal'].forEach((id) => {
+        const el = document.getElementById('view-' + id);
+        if (el) el.classList.toggle('hidden', id !== view);
       });
       const mainEl = document.getElementById('mainContent');
       if (mainEl) {
@@ -1126,7 +1539,10 @@
         'rekap-harian': ['Rekap Harian (S/I/A)', 'Daftar siswa tidak hadir per tanggal'],
         'rekap-rentang': ['Rekap Semester / Rentang Tanggal', 'Dihitung 1x per hari dari Timestamp terbaru'],
         'rekap-guru': ['Rekap Guru Belum Absen', 'Jadwal hari kerja tanpa catatan absensi'],
-        'rekap-jurnal': ['Rekap Jurnal Guru', 'Catatan mengajar & tautan siswa tidak hadir']
+        'rekap-jurnal': ['Rekap Jurnal Guru', 'Catatan mengajar & tautan siswa tidak hadir'],
+        'master-siswa': ['Data Master Siswa', 'Tambah, ubah, dan kelola data siswa langsung dari aplikasi'],
+        'master-guru': ['Data Master Guru', 'Kelola akun guru dan mata pelajaran utama'],
+        'master-jadwal': ['Data Master Jadwal', 'ID_Jadwal otomatis (JDW-001, JDW-002, dst.)']
       };
       const appTitle = (STATE.profil && STATE.profil.namaAplikasi) || 'E-Hadir';
       const t = titles[view] || [appTitle, ''];
@@ -1139,11 +1555,23 @@
       if (view === 'rekap-rentang') loadRekapRentang();
       if (view === 'rekap-guru') loadRekapGuru();
       if (view === 'rekap-jurnal') loadRekapJurnal();
+      if (view === 'master-siswa') loadMasterSiswa();
+      if (view === 'master-guru') loadMasterGuru();
+      if (view === 'master-jadwal') loadMasterJadwal();
+    }
+
+    function openProtectedView(view) {
+      if (!STATE.loggedGuru) {
+        STATE.pendingProtectedView = view;
+        toast('Silakan login sebagai guru untuk mengakses ' + (view === 'guru' ? 'menu guru' : 'Data Master') + '.', 'warning');
+        openLoginModal();
+      } else {
+        navigate(view);
+      }
     }
 
     function openGuruMenu() {
-      if (!STATE.loggedGuru) openLoginModal();
-      else navigate('guru');
+      openProtectedView('guru');
     }
 
     function applyInitialPayload(res, fromCache) {
@@ -1245,17 +1673,46 @@
 
     function populateGuruSelect() {
       const sel = document.getElementById('loginGuruSelect');
+      const prevLogin = sel.value;
       sel.innerHTML = '<option value="">-- Pilih Nama Guru --</option>' + STATE.guruList.map((g) => {
         const extra = g.mapelUtama ? ' (' + g.mapelUtama + ')' : '';
         return '<option value="' + esc(g.namaGuru) + '">' + esc(g.namaGuru + extra) + '</option>';
       }).join('');
+      if (prevLogin) sel.value = prevLogin;
+
+      const jmGuru = document.getElementById('jmGuru');
+      if (jmGuru) {
+        const prevJm = jmGuru.value;
+        jmGuru.innerHTML = '<option value="">-- Pilih Guru --</option>' + STATE.guruList.map((g) => {
+          return '<option value="' + esc(g.namaGuru) + '">' + esc(g.namaGuru) + '</option>';
+        }).join('');
+        if (prevJm) jmGuru.value = prevJm;
+      }
+
+      const mjGuru = document.getElementById('mjGuru');
+      if (mjGuru) {
+        const prevMj = mjGuru.value;
+        mjGuru.innerHTML = '<option value="">Semua Guru</option>' + STATE.guruList.map((g) => {
+          return '<option value="' + esc(g.namaGuru) + '">' + esc(g.namaGuru) + '</option>';
+        }).join('');
+        if (prevMj) mjGuru.value = prevMj;
+      }
     }
 
     function populateKelasSelects(list) {
-      const opts = '<option value="">Semua Kelas</option>' + (list || []).map((k) => '<option value="' + esc(k) + '">' + esc(k) + '</option>').join('');
-      ['dashFilterKelas', 'rhKelas', 'rrKelas'].forEach((id) => {
-        document.getElementById(id).innerHTML = opts;
+      const arr = list || [];
+      const opts = '<option value="">Semua Kelas</option>' + arr.map((k) => '<option value="' + esc(k) + '">' + esc(k) + '</option>').join('');
+      ['dashFilterKelas', 'rhKelas', 'rrKelas', 'msKelas', 'mjKelas'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        el.innerHTML = opts;
+        if (prev && arr.indexOf(prev) !== -1) el.value = prev;
       });
+      const dl = document.getElementById('kelasDatalist');
+      if (dl) {
+        dl.innerHTML = arr.map((k) => '<option value="' + esc(k) + '"></option>').join('');
+      }
     }
 
     function resetDashboardFilters() {
@@ -1559,7 +2016,9 @@
         syncGuruUI();
         closeLoginModal();
         toast(res.message, 'success');
-        navigate('guru');
+        const nextView = STATE.pendingProtectedView || 'guru';
+        STATE.pendingProtectedView = null;
+        navigate(nextView);
       } catch (err) {
         errBox.textContent = 'Terjadi kesalahan: ' + err.message;
         errBox.classList.remove('hidden');
@@ -2546,6 +3005,586 @@
       a.download = 'rekap-jurnal-guru-' + (STATE.today || 'export') + '.csv';
       a.click();
       URL.revokeObjectURL(url);
+    }
+
+    // =========================================================================
+    // DATA MASTER: SISWA, GURU, DAN JADWAL (ID_Jadwal Otomatis)
+    // =========================================================================
+    async function refreshBootstrapMetaSilent() {
+      try {
+        const res = await runGas('getInitialData', document.getElementById('dashDate').value || STATE.today, true);
+        if (res) {
+          applyInitialPayload(res, false);
+          try { sessionStorage.setItem(BOOT_STORAGE_KEY, JSON.stringify(res)); } catch (e) {}
+        }
+      } catch (e) {}
+    }
+
+    // KONFIRMASI HAPUS (menggantikan window.confirm)
+    function openConfirmDelete(title, desc, onConfirm) {
+      STATE.pendingDelete = onConfirm;
+      document.getElementById('confirmDeleteTitle').textContent = title || 'Hapus Data';
+      document.getElementById('confirmDeleteDesc').textContent = desc || 'Data yang dihapus tidak dapat dikembalikan.';
+      const m = document.getElementById('confirmDeleteModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeConfirmDelete() {
+      STATE.pendingDelete = null;
+      const m = document.getElementById('confirmDeleteModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    async function executeConfirmDelete() {
+      const fn = STATE.pendingDelete;
+      closeConfirmDelete();
+      if (typeof fn === 'function') await fn();
+    }
+
+    // ---------- MASTER SISWA ----------
+    async function loadMasterSiswa() {
+      setSyncing(true);
+      try {
+        const res = await runGas('getMasterSiswa');
+        STATE.masterSiswa = (res && res.records) || [];
+        const allKelas = Array.from(new Set((STATE.kelasList || []).concat((res && res.kelasList) || []))).sort((a, b) => a.localeCompare(b, 'id'));
+        populateKelasSelects(allKelas);
+        renderMasterSiswa();
+      } catch (err) {
+        toast('Gagal memuat data siswa: ' + err.message, 'error');
+      } finally {
+        setSyncing(false);
+      }
+    }
+
+    function resetMasterSiswa() {
+      document.getElementById('msSearch').value = '';
+      document.getElementById('msKelas').value = '';
+      document.getElementById('msStatus').value = '';
+      renderMasterSiswa();
+    }
+
+    function renderMasterSiswa() {
+      const q = (document.getElementById('msSearch').value || '').trim().toLowerCase();
+      const kls = document.getElementById('msKelas').value || '';
+      const st = document.getElementById('msStatus').value || '';
+      const rows = (STATE.masterSiswa || []).filter((s) => {
+        if (kls && s.kelas !== kls) return false;
+        if (st && s.status !== st) return false;
+        if (q) {
+          const hay = (s.nis + ' ' + s.nisn + ' ' + s.namaSiswa + ' ' + s.kelas).toLowerCase();
+          if (hay.indexOf(q) === -1) return false;
+        }
+        return true;
+      });
+      const aktifCount = rows.filter((s) => s.status === 'Aktif').length;
+      document.getElementById('msTotalCount').textContent = rows.length;
+      document.getElementById('msAktifCount').textContent = aktifCount;
+      document.getElementById('msNonaktifCount').textContent = rows.length - aktifCount;
+
+      const tbody = document.getElementById('msTableBody');
+      const cards = document.getElementById('msCardList');
+      const empty = document.getElementById('msEmpty');
+      if (!rows.length) {
+        tbody.innerHTML = '';
+        cards.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      tbody.innerHTML = rows.map((s) => {
+        const badgeCls = s.status === 'Aktif'
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : 'bg-rose-50 text-rose-700 border-rose-200';
+        return '<tr class="hover:bg-slate-50">' +
+          '<td class="px-3 py-2.5 font-mono text-[11px] text-slate-700 whitespace-nowrap">' + esc(s.nis) + '</td>' +
+          '<td class="px-3 py-2.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">' + esc(s.nisn || '-') + '</td>' +
+          '<td class="px-3 py-2.5 font-semibold text-slate-900">' + esc(s.namaSiswa) + '</td>' +
+          '<td class="px-3 py-2.5 text-slate-700 whitespace-nowrap">' + esc(s.kelas) + '</td>' +
+          '<td class="px-3 py-2.5 text-center text-slate-700">' + esc(s.jenisKelamin) + '</td>' +
+          '<td class="px-3 py-2.5 text-center whitespace-nowrap"><span class="inline-flex px-2 py-0.5 rounded-full border text-[11px] font-semibold ' + badgeCls + '">' + esc(s.status) + '</span></td>' +
+          '<td class="px-3 py-2.5 text-center whitespace-nowrap">' +
+            '<div class="inline-flex items-center gap-1.5">' +
+              '<button onclick="openSiswaModal(' + s.rowNumber + ')" class="px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold inline-flex items-center gap-1"><i class="fa-regular fa-pen-to-square"></i>Edit</button>' +
+              '<button onclick="confirmDeleteSiswa(' + s.rowNumber + ')" class="px-2.5 py-1 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold inline-flex items-center gap-1"><i class="fa-regular fa-trash-can"></i>Hapus</button>' +
+            '</div>' +
+          '</td>' +
+        '</tr>';
+      }).join('');
+
+      cards.innerHTML = rows.map((s) => {
+        const badgeCls = s.status === 'Aktif'
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : 'bg-rose-50 text-rose-700 border-rose-200';
+        return '<div class="p-3.5 space-y-2">' +
+          '<div class="flex items-start justify-between gap-2">' +
+            '<div class="min-w-0">' +
+              '<p class="text-xs font-bold text-slate-900">' + esc(s.namaSiswa) + '</p>' +
+              '<p class="text-[11px] text-slate-500 mt-0.5">NIS: ' + esc(s.nis) + (s.nisn ? ' &bull; NISN: ' + esc(s.nisn) : '') + '</p>' +
+              '<p class="text-[11px] text-slate-600 mt-0.5">' + esc(s.kelas) + ' &bull; ' + (s.jenisKelamin === 'P' ? 'Perempuan' : 'Laki-laki') + '</p>' +
+            '</div>' +
+            '<span class="inline-flex px-2 py-0.5 rounded-full border text-[10px] font-semibold shrink-0 ' + badgeCls + '">' + esc(s.status) + '</span>' +
+          '</div>' +
+          '<div class="flex items-center gap-2 pt-1">' +
+            '<button onclick="openSiswaModal(' + s.rowNumber + ')" class="flex-1 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold">Edit</button>' +
+            '<button onclick="confirmDeleteSiswa(' + s.rowNumber + ')" class="flex-1 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold">Hapus</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function openSiswaModal(rowNumber) {
+      document.getElementById('siswaModalErr').classList.add('hidden');
+      const existing = rowNumber ? (STATE.masterSiswa || []).find((s) => s.rowNumber === rowNumber) : null;
+      document.getElementById('siswaModalTitle').textContent = existing ? 'Edit Data Siswa' : 'Tambah Siswa Baru';
+      document.getElementById('smRowNumber').value = existing ? existing.rowNumber : '0';
+      document.getElementById('smNis').value = existing ? existing.nis : '';
+      document.getElementById('smNisn').value = existing ? existing.nisn : '';
+      document.getElementById('smNama').value = existing ? existing.namaSiswa : '';
+      document.getElementById('smKelas').value = existing ? existing.kelas : '';
+      document.getElementById('smJk').value = existing ? existing.jenisKelamin : 'L';
+      document.getElementById('smStatus').value = existing ? existing.status : 'Aktif';
+      const m = document.getElementById('siswaModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeSiswaModal() {
+      const m = document.getElementById('siswaModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    async function submitSiswaForm(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('siswaModalErr');
+      errEl.classList.add('hidden');
+      const payload = {
+        rowNumber: Number(document.getElementById('smRowNumber').value) || 0,
+        nis: document.getElementById('smNis').value.trim(),
+        nisn: document.getElementById('smNisn').value.trim(),
+        namaSiswa: document.getElementById('smNama').value.trim(),
+        kelas: document.getElementById('smKelas').value.trim(),
+        jenisKelamin: document.getElementById('smJk').value,
+        status: document.getElementById('smStatus').value
+      };
+      showLoading('Menyimpan data siswa...');
+      try {
+        const res = await runGas('saveSiswa', payload);
+        if (!res || !res.ok) {
+          errEl.textContent = (res && res.message) || 'Gagal menyimpan data siswa.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        closeSiswaModal();
+        toast(res.message, 'success');
+        invalidateClientCache();
+        await loadMasterSiswa();
+        refreshBootstrapMetaSilent();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      } finally {
+        hideLoading();
+      }
+    }
+    function confirmDeleteSiswa(rowNumber) {
+      const s = (STATE.masterSiswa || []).find((x) => x.rowNumber === rowNumber);
+      if (!s) return;
+      openConfirmDelete(
+        'Hapus Data Siswa',
+        'Hapus siswa "' + s.namaSiswa + '" (NIS: ' + s.nis + ', Kelas: ' + s.kelas + ') dari Google Sheets?',
+        async () => {
+          showLoading('Menghapus data siswa...');
+          try {
+            const res = await runGas('deleteSiswa', rowNumber);
+            if (!res || !res.ok) {
+              toast((res && res.message) || 'Gagal menghapus siswa.', 'error');
+              return;
+            }
+            toast(res.message, 'success');
+            invalidateClientCache();
+            await loadMasterSiswa();
+            refreshBootstrapMetaSilent();
+          } catch (err) {
+            toast('Gagal menghapus siswa: ' + err.message, 'error');
+          } finally {
+            hideLoading();
+          }
+        }
+      );
+    }
+
+    // ---------- MASTER GURU ----------
+    async function loadMasterGuru() {
+      setSyncing(true);
+      try {
+        const res = await runGas('getMasterGuru');
+        STATE.masterGuru = (res && res.records) || [];
+        renderMasterGuru();
+      } catch (err) {
+        toast('Gagal memuat data guru: ' + err.message, 'error');
+      } finally {
+        setSyncing(false);
+      }
+    }
+
+    function resetMasterGuru() {
+      document.getElementById('mgSearch').value = '';
+      renderMasterGuru();
+    }
+
+    function renderMasterGuru() {
+      const q = (document.getElementById('mgSearch').value || '').trim().toLowerCase();
+      const rows = (STATE.masterGuru || []).filter((g) => {
+        if (!q) return true;
+        return (g.namaGuru + ' ' + g.mapelUtama).toLowerCase().indexOf(q) !== -1;
+      });
+      document.getElementById('mgTotalCount').textContent = rows.length;
+      const tbody = document.getElementById('mgTableBody');
+      const cards = document.getElementById('mgCardList');
+      const empty = document.getElementById('mgEmpty');
+      if (!rows.length) {
+        tbody.innerHTML = '';
+        cards.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      tbody.innerHTML = rows.map((g) => {
+        const pwdBadge = g.hasPassword
+          ? '<span class="inline-flex px-2 py-0.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 text-[11px] font-semibold">Tersimpan</span>'
+          : '<span class="inline-flex px-2 py-0.5 rounded-full border border-amber-200 bg-amber-50 text-amber-700 text-[11px] font-semibold">Kosong</span>';
+        return '<tr class="hover:bg-slate-50">' +
+          '<td class="px-3 py-2.5 font-semibold text-slate-900">' + esc(g.namaGuru) + '</td>' +
+          '<td class="px-3 py-2.5 text-slate-700">' + esc(g.mapelUtama || '-') + '</td>' +
+          '<td class="px-3 py-2.5 text-center whitespace-nowrap">' + pwdBadge + '</td>' +
+          '<td class="px-3 py-2.5 text-center whitespace-nowrap">' +
+            '<div class="inline-flex items-center gap-1.5">' +
+              '<button onclick="openGuruModal(' + g.rowNumber + ')" class="px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold inline-flex items-center gap-1"><i class="fa-regular fa-pen-to-square"></i>Edit</button>' +
+              '<button onclick="confirmDeleteGuru(' + g.rowNumber + ')" class="px-2.5 py-1 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold inline-flex items-center gap-1"><i class="fa-regular fa-trash-can"></i>Hapus</button>' +
+            '</div>' +
+          '</td>' +
+        '</tr>';
+      }).join('');
+
+      cards.innerHTML = rows.map((g) => {
+        const pwdText = g.hasPassword ? 'Password tersimpan' : 'Password kosong';
+        const pwdCls = g.hasPassword ? 'text-emerald-700' : 'text-amber-700';
+        return '<div class="p-3.5 space-y-2">' +
+          '<div>' +
+            '<p class="text-xs font-bold text-slate-900">' + esc(g.namaGuru) + '</p>' +
+            '<p class="text-[11px] text-slate-600 mt-0.5">' + esc(g.mapelUtama || 'Mapel belum diisi') + ' &bull; <span class="font-semibold ' + pwdCls + '">' + pwdText + '</span></p>' +
+          '</div>' +
+          '<div class="flex items-center gap-2 pt-1">' +
+            '<button onclick="openGuruModal(' + g.rowNumber + ')" class="flex-1 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold">Edit</button>' +
+            '<button onclick="confirmDeleteGuru(' + g.rowNumber + ')" class="flex-1 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold">Hapus</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function openGuruModal(rowNumber) {
+      document.getElementById('guruModalErr').classList.add('hidden');
+      const existing = rowNumber ? (STATE.masterGuru || []).find((g) => g.rowNumber === rowNumber) : null;
+      document.getElementById('guruModalTitle').textContent = existing ? 'Edit Data Guru' : 'Tambah Guru Baru';
+      document.getElementById('gmRowNumber').value = existing ? existing.rowNumber : '0';
+      document.getElementById('gmNama').value = existing ? existing.namaGuru : '';
+      document.getElementById('gmMapel').value = existing ? existing.mapelUtama : '';
+      const pwdEl = document.getElementById('gmPassword');
+      pwdEl.value = '';
+      pwdEl.type = 'password';
+      pwdEl.required = !existing;
+      document.getElementById('gmPwdEye').className = 'fa-regular fa-eye';
+      document.getElementById('gmPwdReq').classList.toggle('hidden', Boolean(existing));
+      document.getElementById('gmPwdHint').classList.toggle('hidden', !existing);
+      const m = document.getElementById('guruModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeGuruModal() {
+      const m = document.getElementById('guruModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    function toggleGuruModalPwd() {
+      const input = document.getElementById('gmPassword');
+      const icon = document.getElementById('gmPwdEye');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.className = 'fa-regular fa-eye-slash';
+      } else {
+        input.type = 'password';
+        icon.className = 'fa-regular fa-eye';
+      }
+    }
+    async function submitGuruForm(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('guruModalErr');
+      errEl.classList.add('hidden');
+      const payload = {
+        rowNumber: Number(document.getElementById('gmRowNumber').value) || 0,
+        namaGuru: document.getElementById('gmNama').value.trim(),
+        mapelUtama: document.getElementById('gmMapel').value.trim(),
+        password: document.getElementById('gmPassword').value
+      };
+      showLoading('Menyimpan data guru...');
+      try {
+        const res = await runGas('saveGuru', payload);
+        if (!res || !res.ok) {
+          errEl.textContent = (res && res.message) || 'Gagal menyimpan data guru.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        closeGuruModal();
+        toast(res.message, 'success');
+        invalidateClientCache();
+        await loadMasterGuru();
+        refreshBootstrapMetaSilent();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      } finally {
+        hideLoading();
+      }
+    }
+    function confirmDeleteGuru(rowNumber) {
+      const g = (STATE.masterGuru || []).find((x) => x.rowNumber === rowNumber);
+      if (!g) return;
+      openConfirmDelete(
+        'Hapus Data Guru',
+        'Hapus guru "' + g.namaGuru + '" dari tab Guru di Google Sheets?',
+        async () => {
+          showLoading('Menghapus data guru...');
+          try {
+            const res = await runGas('deleteGuru', rowNumber);
+            if (!res || !res.ok) {
+              toast((res && res.message) || 'Gagal menghapus guru.', 'error');
+              return;
+            }
+            toast(res.message, 'success');
+            invalidateClientCache();
+            await loadMasterGuru();
+            refreshBootstrapMetaSilent();
+          } catch (err) {
+            toast('Gagal menghapus guru: ' + err.message, 'error');
+          } finally {
+            hideLoading();
+          }
+        }
+      );
+    }
+
+    // ---------- MASTER JADWAL ----------
+    async function loadMasterJadwal() {
+      setSyncing(true);
+      try {
+        const res = await runGas('getMasterJadwal');
+        STATE.masterJadwal = (res && res.records) || [];
+        STATE.masterJadwalIssues = Number(res && res.idIssuesCount) || 0;
+        if (res && res.guruList) {
+          STATE.guruList = res.guruList;
+          populateGuruSelect();
+        }
+        if (res && res.kelasList) {
+          populateKelasSelects(res.kelasList);
+        }
+        const warn = document.getElementById('mjIdWarning');
+        if (warn) {
+          warn.classList.toggle('hidden', STATE.masterJadwalIssues <= 0);
+          document.getElementById('mjIdIssueCount').textContent = STATE.masterJadwalIssues;
+        }
+        renderMasterJadwal();
+      } catch (err) {
+        toast('Gagal memuat data jadwal: ' + err.message, 'error');
+      } finally {
+        setSyncing(false);
+      }
+    }
+
+    function resetMasterJadwal() {
+      document.getElementById('mjSearch').value = '';
+      document.getElementById('mjHari').value = '';
+      document.getElementById('mjKelas').value = '';
+      document.getElementById('mjGuru').value = '';
+      renderMasterJadwal();
+    }
+
+    function renderMasterJadwal() {
+      const q = (document.getElementById('mjSearch').value || '').trim().toLowerCase();
+      const hari = document.getElementById('mjHari').value || '';
+      const kls = document.getElementById('mjKelas').value || '';
+      const guru = document.getElementById('mjGuru').value || '';
+      const all = STATE.masterJadwal || [];
+
+      // Hitung frekuensi ID untuk menandai baris duplikat/kosong
+      const idCounts = {};
+      all.forEach((j) => {
+        const k = String(j.idJadwal || '').trim().toLowerCase();
+        if (k) idCounts[k] = (idCounts[k] || 0) + 1;
+      });
+
+      const rows = all.filter((j) => {
+        if (hari && String(j.hari).toLowerCase() !== hari.toLowerCase()) return false;
+        if (kls && j.kelas !== kls) return false;
+        if (guru && j.namaGuru !== guru) return false;
+        if (q) {
+          const hay = (j.idJadwal + ' ' + j.hari + ' ' + j.kelas + ' ' + j.mapel + ' ' + j.namaGuru).toLowerCase();
+          if (hay.indexOf(q) === -1) return false;
+        }
+        return true;
+      });
+      document.getElementById('mjTotalCount').textContent = rows.length;
+      const tbody = document.getElementById('mjTableBody');
+      const cards = document.getElementById('mjCardList');
+      const empty = document.getElementById('mjEmpty');
+      if (!rows.length) {
+        tbody.innerHTML = '';
+        cards.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      tbody.innerHTML = rows.map((j) => {
+        const idKey = String(j.idJadwal || '').trim().toLowerCase();
+        const isIssue = !idKey || idCounts[idKey] > 1;
+        const idCls = isIssue
+          ? 'bg-amber-50 text-amber-800 border-amber-300'
+          : 'bg-slate-100 text-slate-700 border-slate-200';
+        return '<tr class="hover:bg-slate-50">' +
+          '<td class="px-3 py-2.5 whitespace-nowrap"><span class="inline-flex px-2 py-0.5 rounded border font-mono text-[11px] font-semibold ' + idCls + '">' + esc(j.idJadwal || 'Kosong') + (isIssue ? ' !' : '') + '</span></td>' +
+          '<td class="px-3 py-2.5 font-medium text-slate-700 whitespace-nowrap">' + esc(j.hari) + '</td>' +
+          '<td class="px-3 py-2.5 font-semibold text-slate-900 whitespace-nowrap">' + esc(j.kelas) + '</td>' +
+          '<td class="px-3 py-2.5 text-slate-800">' + esc(j.mapel) + '</td>' +
+          '<td class="px-3 py-2.5 text-slate-700">' + esc(j.namaGuru) + '</td>' +
+          '<td class="px-3 py-2.5 text-center whitespace-nowrap">' +
+            '<div class="inline-flex items-center gap-1.5">' +
+              '<button onclick="openJadwalModal(' + j.rowNumber + ')" class="px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold inline-flex items-center gap-1"><i class="fa-regular fa-pen-to-square"></i>Edit</button>' +
+              '<button onclick="confirmDeleteJadwal(' + j.rowNumber + ')" class="px-2.5 py-1 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold inline-flex items-center gap-1"><i class="fa-regular fa-trash-can"></i>Hapus</button>' +
+            '</div>' +
+          '</td>' +
+        '</tr>';
+      }).join('');
+
+      cards.innerHTML = rows.map((j) => {
+        const idKey = String(j.idJadwal || '').trim().toLowerCase();
+        const isIssue = !idKey || idCounts[idKey] > 1;
+        const idCls = isIssue
+          ? 'bg-amber-50 text-amber-800 border-amber-300'
+          : 'bg-slate-100 text-slate-700 border-slate-200';
+        return '<div class="p-3.5 space-y-2">' +
+          '<div class="flex items-start justify-between gap-2">' +
+            '<div class="min-w-0">' +
+              '<p class="text-xs font-bold text-slate-900">' + esc(j.kelas) + ' &bull; ' + esc(j.mapel) + '</p>' +
+              '<p class="text-[11px] text-slate-600 mt-0.5">' + esc(j.hari) + ' &bull; ' + esc(j.namaGuru) + '</p>' +
+            '</div>' +
+            '<span class="inline-flex px-2 py-0.5 rounded border font-mono text-[10px] font-semibold shrink-0 ' + idCls + '">' + esc(j.idJadwal || 'Kosong') + '</span>' +
+          '</div>' +
+          '<div class="flex items-center gap-2 pt-1">' +
+            '<button onclick="openJadwalModal(' + j.rowNumber + ')" class="flex-1 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold">Edit</button>' +
+            '<button onclick="confirmDeleteJadwal(' + j.rowNumber + ')" class="flex-1 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold">Hapus</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function openJadwalModal(rowNumber) {
+      document.getElementById('jadwalModalErr').classList.add('hidden');
+      populateGuruSelect();
+      const existing = rowNumber ? (STATE.masterJadwal || []).find((j) => j.rowNumber === rowNumber) : null;
+      document.getElementById('jadwalModalTitle').textContent = existing ? 'Edit Jadwal Pelajaran' : 'Tambah Jadwal Baru';
+      document.getElementById('jmRowNumber').value = existing ? existing.rowNumber : '0';
+      document.getElementById('jmHari').value = existing ? existing.hari : 'Senin';
+      document.getElementById('jmKelas').value = existing ? existing.kelas : '';
+      document.getElementById('jmMapel').value = existing ? existing.mapel : '';
+      document.getElementById('jmGuru').value = existing ? existing.namaGuru : '';
+      document.getElementById('jmAutoIdNote').textContent = existing
+        ? 'ID saat ini: ' + (existing.idJadwal || 'Otomatis dibuat saat disimpan') + '. Jika duplikat, sistem otomatis mengganti dengan ID unik baru.'
+        : 'ID_Jadwal dibuat otomatis (JDW-001, JDW-002, dst.). Anda tidak perlu mengetik manual.';
+      const m = document.getElementById('jadwalModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeJadwalModal() {
+      const m = document.getElementById('jadwalModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    async function submitJadwalForm(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('jadwalModalErr');
+      errEl.classList.add('hidden');
+      const payload = {
+        rowNumber: Number(document.getElementById('jmRowNumber').value) || 0,
+        hari: document.getElementById('jmHari').value,
+        kelas: document.getElementById('jmKelas').value.trim(),
+        mapel: document.getElementById('jmMapel').value.trim(),
+        namaGuru: document.getElementById('jmGuru').value
+      };
+      showLoading('Menyimpan jadwal...');
+      try {
+        const res = await runGas('saveJadwal', payload);
+        if (!res || !res.ok) {
+          errEl.textContent = (res && res.message) || 'Gagal menyimpan jadwal.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        closeJadwalModal();
+        toast(res.message, 'success');
+        invalidateClientCache();
+        await loadMasterJadwal();
+        refreshBootstrapMetaSilent();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      } finally {
+        hideLoading();
+      }
+    }
+    function confirmDeleteJadwal(rowNumber) {
+      const j = (STATE.masterJadwal || []).find((x) => x.rowNumber === rowNumber);
+      if (!j) return;
+      openConfirmDelete(
+        'Hapus Jadwal Pelajaran',
+        'Hapus jadwal ' + j.hari + ' — ' + j.kelas + ' (' + j.mapel + ', ' + j.namaGuru + ')?',
+        async () => {
+          showLoading('Menghapus jadwal...');
+          try {
+            const res = await runGas('deleteJadwal', rowNumber);
+            if (!res || !res.ok) {
+              toast((res && res.message) || 'Gagal menghapus jadwal.', 'error');
+              return;
+            }
+            toast(res.message, 'success');
+            invalidateClientCache();
+            await loadMasterJadwal();
+            refreshBootstrapMetaSilent();
+          } catch (err) {
+            toast('Gagal menghapus jadwal: ' + err.message, 'error');
+          } finally {
+            hideLoading();
+          }
+        }
+      );
+    }
+    async function runAutoFixJadwalIds() {
+      showLoading('Merapikan ID_Jadwal otomatis...');
+      try {
+        const res = await runGas('autoFixJadwalIds');
+        if (!res || !res.ok) {
+          toast((res && res.message) || 'Gagal merapikan ID_Jadwal.', 'error');
+          return;
+        }
+        toast(res.message, 'success');
+        invalidateClientCache();
+        await loadMasterJadwal();
+        refreshBootstrapMetaSilent();
+      } catch (err) {
+        toast('Gagal merapikan ID_Jadwal: ' + err.message, 'error');
+      } finally {
+        hideLoading();
+      }
     }
 
     document.addEventListener('DOMContentLoaded', initApp);
